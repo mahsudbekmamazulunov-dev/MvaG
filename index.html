@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MvsG — Villa</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#f8fafc;font-family:system-ui,Arial}
+#layout{display:grid;grid-template-columns:290px 1fr;min-height:100vh}aside{padding:18px;background:#1b2940}
+h1{margin:0;font-size:30px}p{color:#cbd5e1;line-height:1.4;font-size:14px}
+label{display:block;margin-top:12px;font-size:13px;color:#dbeafe}
+input,select,button{width:100%;padding:10px;border:0;border-radius:9px;margin-top:5px;font:inherit}
+button{background:#7957e8;color:white;font-weight:700;cursor:pointer}
+button.secondary{background:#334155}button:disabled{opacity:.5}
+#game{position:relative;min-height:100vh;background:linear-gradient(#9ed5ec,#e1edce 65%,#7eae72)}
+#scene{width:100%;height:100%;min-height:100vh;display:block}
+#top,#bottom{position:absolute;left:12px;right:12px;background:#111c2ddd;padding:10px 12px;border-radius:10px;font-size:13px}
+#top{top:12px}#bottom{bottom:12px;display:flex;gap:7px;flex-wrap:wrap}
+#bottom button{width:auto;flex:1;min-width:85px;padding:9px}
+#notice{color:#fcd34d;min-height:20px;font-size:12px;margin-top:8px}
+#players{font-size:12px;color:#a5f3fc}
+@media(max-width:760px){#layout{grid-template-columns:1fr}aside{padding:14px}#game,#scene{min-height:58vh}}
+</style>
+</head>
+<body>
+<div id="layout">
+<aside>
+<h1>MvsG 🐻🐼</h1>
+<p>Ikki kishilik villa. Xona kodini do‘stingga yubor, u shu kod bilan kiradi.</p>
+<label>Isming</label><input id="name" maxlength="16" placeholder="O‘yinchi">
+<label>Qahramon</label><select id="animal"><option value="bear">Ayiq 🐻</option><option value="panda">Panda 🐼</option><option value="rabbit">Quyon 🐰</option><option value="cat">Mushuk 🐱</option></select>
+<label>Rang</label><input id="color" type="color" value="#a86b42">
+<label>Xona kodi</label><input id="code" maxlength="12" placeholder="Masalan: Mvsg25" style="text-transform:uppercase">
+<button id="join">Xonaga kirish / xona ochish</button>
+<div id="notice">Serverga ulanish kutilmoqda…</div><div id="players"></div>
+<hr style="border-color:#40516b;margin:16px 0">
+<p><b>Boshqaruv:</b> WASD yoki ekrandagi yo‘nalish tugmalari. Telefon uchun pastdagi tugmalarni bosib turing.</p>
+<p>Villa: mehmonxona · kinoteatr · oshxona · o‘yin xonasi · yotoqxona · hovli.</p>
+<p style="font-size:12px">Bu boshlang‘ich multiplayer versiya. Telegram Mini App sifatida ishlashi uchun HTTPS manzil va bot sozlamasi kerak.</p>
+</aside>
+<main id="game">
+<div id="top">MvsG Villa — xonaga kirish uchun chap tomondan kod yozing.</div>
+<canvas id="scene"></canvas>
+<div id="bottom">
+<button class="secondary" data-action="wave">👋 Salom</button>
+<button class="secondary" data-action="hug">🫂 Quchoqlash</button>
+<button class="secondary" data-action="kiss">😘 O‘pich</button>
+<button class="secondary" data-action="sit">🛋️ O‘tirish</button>
+<button class="secondary" data-action="sleep">🌙 Dam olish</button>
+</div>
+</main>
+</div>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+const socket=io();
+const notice=document.querySelector("#notice"), playersEl=document.querySelector("#players");
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+let roomCode="", myId=null, players=new Map(), lastMove=0;
+const canvas=document.querySelector("#scene"), scene=new THREE.Scene();scene.background=new THREE.Color(0xa6d8e9);
+const camera=new THREE.PerspectiveCamera(55,1,.1,100);camera.position.set(0,15,18);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x60734c,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,15,10);sun.castShadow=true;scene.add(sun);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.86});
+function block(x,y,z,w,h,d,c){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+block(0,-.3,0,38,.5,32,0x78a96b);block(0,0,0,22,.18,16,0xd8c7a6);
+const cream=0xe9dfca;
+block(0,2,-8,22,4,.3,cream);block(-11,2,0,.3,4,16,cream);block(11,2,0,.3,4,16,cream);
+block(-3,1.5,-3,.18,3,10,0xc8b99f);block(3,1.5,-3,.18,3,10,0xc8b99f);
+block(0,1.5,2,6,3,.18,0xc8b99f);
+function label(x,z,t){const c=document.createElement("canvas");c.width=512;c.height=128;const g=c.getContext("2d");g.fillStyle="white";g.font="bold 48px Arial";g.textAlign="center";g.fillText(t,256,78);let m=new THREE.Mesh(new THREE.PlaneGeometry(4,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));m.position.set(x,3.5,z);scene.add(m)}
+label(-7,-5,"MEHMONXONA");label(0,-5,"KINOTEATR");label(7,-5,"OSHXONA");label(-7,5,"O‘YIN XONASI");label(7,5,"YOTOQXONA");
+block(-7,.5,-1,3,.8,1.4,0x875b48);block(0,.55,-1,3,.9,1.6,0x30394a);block(0,1.1,-1.9,2.8,1.5,.12,0x202633);
+block(7,.5,-1,2.7,.8,1.5,0xb68b56);block(-7,.5,5,2.2,.8,1.4,0x6b84b8);block(7,.5,5,2.4,.8,2,0x9a7891);
+block(0,.05,11,8,.25,5,0x439fc5);block(0,4.2,-4,10,.2,6,0xbba98e);
+const models=new Map();
+function createAvatar(p){
+ const group=new THREE.Group(), fur=mat(p.color), dark=mat(0x24232a);
+ let body=new THREE.Mesh(new THREE.SphereGeometry(.62,20,16),fur);body.scale.set(.9,1.1,.75);body.position.y=.78;group.add(body);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.5,20,16),fur);head.position.y=1.65;group.add(head);
+ for(let x of [-.36,.36]){let ear=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),fur);ear.position.set(x,2.02,0);group.add(ear)}
+ for(let x of [-.19,.19]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.05,10,8),dark);eye.position.set(x,1.72,.47);group.add(eye)}
+ if(p.animal==="rabbit"){group.children[2].scale.y=2.5;group.children[3].scale.y=2.5;group.children[2].position.y=2.3;group.children[3].position.y=2.3}
+ if(p.animal==="panda"){for(let x of [-.2,.2]){let patch=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),dark);patch.position.set(x,1.75,.43);group.add(patch)}}
+ group.position.set(p.x||0,0,p.z||0);scene.add(group);return group;
+}
+function updatePlayer(p){let model=models.get(p.id);if(!model){model=createAvatar(p);models.set(p.id,model)}model.position.set(p.x,0,p.z);model.userData.action=p.action||"idle";model.userData.name=p.name}
+socket.on("connect",()=>{myId=socket.id;notice.textContent="Serverga ulandi. Xona kodini kiriting."});
+socket.on("connect_error",()=>notice.textContent="Server topilmadi. Loyihani serverda ishga tushiring.");
+socket.on("notice",msg=>notice.textContent=msg);
+socket.on("roomState",list=>{const ids=new Set(list.map(p=>p.id));for(const [id,m] of models)if(!ids.has(id)){scene.remove(m);models.delete(id)}list.forEach(updatePlayer);playersEl.textContent="Xonadagi o‘yinchilar: "+list.map(p=>p.name).join(" va ")+" ("+list.length+"/2)";document.querySelector("#top").textContent="Xona: "+roomCode+" · "+list.length+"/2 o‘yinchi"});
+socket.on("playerMoved",p=>{let m=models.get(p.id);if(m)m.position.set(p.x,0,p.z)});
+socket.on("playerAction",p=>{let m=models.get(p.id);if(m){m.userData.action=p.action;notice.textContent="Harakat: "+p.action}});
+document.querySelector("#join").onclick=()=>{roomCode=document.querySelector("#code").value.trim().toUpperCase();if(roomCode.length<4){notice.textContent="Kamida 4 belgili xona kodi kiriting.";return}socket.emit("joinRoom",{roomCode,name:document.querySelector("#name").value,animal:document.querySelector("#animal").value,color:document.querySelector("#color").value});notice.textContent="Xonaga ulanmoqda…"};
+document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>socket.emit("action",b.dataset.action));
+const keys={};addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function resize(){let w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
+function loop(){requestAnimationFrame(loop);const me=models.get(myId);if(me){let dx=0,dz=0;if(keys.w||keys.arrowup)dz--;if(keys.s||keys.arrowdown)dz++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;let n=Math.hypot(dx,dz)||1;if(dx||dz){me.position.x=Math.max(-9,Math.min(9,me.position.x+dx/n*.11));me.position.z=Math.max(-6,Math.min(6,me.position.z+dz/n*.11));if(Date.now()-lastMove>70){socket.emit("move",{x:me.position.x,z:me.position.z});lastMove=Date.now()}}camera.position.x+=(me.position.x-camera.position.x)*.04;camera.position.z+=(me.position.z+15-camera.position.z)*.04;camera.lookAt(me.position.x,0,me.position.z)}renderer.render(scene,camera)}
+resize();loop();
+</script>
+</body></html>
