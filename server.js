@@ -18,18 +18,19 @@ const newCar = () => ({ x: 8, z: 11, a: -Math.PI / 2, driver: null, passenger: n
 function stopPong(room, id) {
   const g = room.pong;
   if (!g) return;
+  g.score = [0, 0];
   g.ids = g.ids.filter((i) => i !== id);
   if (!g.ids.length) { clearInterval(g.timer); room.pong = null; }
 }
 // maydon 0..1; 0-o‘yinchi pastda, 1-o‘yinchi tepada
 function tickPong(code, g) {
-  const serve = (dir) => { g.x = 0.5; g.y = 0.5; g.vx = (Math.random() - 0.5) * 0.02; g.vy = 0.016 * dir; };
-  if (g.ids.length < 2) g.p[1] += Math.max(-0.013, Math.min(0.013, g.x - g.p[1]));
+  const serve = (dir) => { g.x = 0.5; g.y = 0.5; g.vx = (Math.random() - 0.5) * 0.01; g.vy = 0.0095 * dir; };
+  if (g.ids.length < 2) g.p[1] += Math.max(-0.0055, Math.min(0.0055, g.x - g.p[1]));
   g.x += g.vx; g.y += g.vy;
   if (g.x < 0.02 || g.x > 0.98) g.vx *= -1;
   for (const [k, line, dir] of [[0, 0.93, 1], [1, 0.07, -1]]) {
-    if (g.vy * dir > 0 && (g.y - line) * dir >= 0 && (g.y - line) * dir < 0.03 && Math.abs(g.x - g.p[k]) < 0.14) {
-      g.vy = -g.vy * 1.04; g.vx = (g.x - g.p[k]) * 0.12;
+    if (g.vy * dir > 0 && (g.y - line) * dir >= 0 && (g.y - line) * dir < 0.03 && Math.abs(g.x - g.p[k]) < 0.2) {
+      g.vy = -g.vy * Math.min(1.03, 0.018 / Math.abs(g.vy)); g.vx = (g.x - g.p[k]) * 0.055;
     }
   }
   if (g.y > 1) { g.score[1]++; serve(-1); }
