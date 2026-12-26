@@ -51,13 +51,15 @@ body.playing #game{position:fixed;inset:0}
 #joy{width:130px;height:130px;touch-action:none}
 #knob{left:39px;top:39px}
 #game,#scene{touch-action:none}
+#pong{position:fixed;inset:0;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5}
+#pong[hidden]{display:none}#pongc{width:min(86vw,300px);background:#2d6a4f;border-radius:12px;touch-action:none}#pong button{width:200px}
 </style>
 </head>
 <body>
 <div id="layout">
 <aside>
 <h1>MvsG 🐻🐼</h1>
-<p>Ikki kishilik villa. Xona kodini do‘stingga yubor, u shu kod bilan kiradi.</p>
+<p>Ikkalangizning uyingiz 🏡 Xona kodini do‘stingga yubor.</p>
 <label>Isming</label><input id="name" maxlength="16" placeholder="O‘yinchi">
 <label>Qahramon</label><select id="animal"><option value="bear">Ayiq 🐻</option><option value="panda">Panda 🐼</option><option value="rabbit">Quyon 🐰</option><option value="cat">Mushuk 🐱</option></select>
 <label>Rang</label><input id="color" type="color" value="#a86b42">
@@ -68,8 +70,9 @@ body.playing #game{position:fixed;inset:0}
 <main id="game">
 <div id="top">MvsG Villa — xonaga kirish uchun chap tomondan kod yozing.</div>
 <canvas id="scene"></canvas>
-<div id="ctx"><button id="lift" hidden>🛗 Lift</button><button id="xobtn" hidden>❌⭕ O‘ynash</button></div>
+<div id="ctx"><button id="lift" hidden>🛗 Lift</button><button id="xobtn" hidden>❌⭕ O‘ynash</button><button id="pongbtn" hidden>🏓 Tennis</button><button id="pizzabtn" hidden></button><button id="carbtn" hidden></button><button id="holdbtn" hidden></button><button id="weather">❄️ Qor</button></div>
 <div id="xo" hidden><b id="xotext"></b><div id="xogrid"></div><button id="xoagain">Yangi o‘yin</button><button id="xoclose" class="secondary">Yopish</button></div>
+<div id="pong" hidden><b id="pongtext"></b><canvas id="pongc" width="300" height="420"></canvas><button id="pongclose" class="secondary">Yopish</button></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="bottom">
 <button class="secondary" data-action="wave">👋 Salom</button>
@@ -102,23 +105,23 @@ const ball=(x,y,z,r,c,up)=>add(new THREE.SphereGeometry(r,16,12),x,y,z,c,up);
 function textSprite(t,w,h){const c=document.createElement("canvas");c.width=384;c.height=96;const g=c.getContext("2d");g.fillStyle="rgba(30,25,22,.75)";g.fillRect(8,12,368,72);g.fillStyle="#fff";g.font="bold 40px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(t,192,50,340);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(w,h,1);return s}
 function label(x,y,z,t,up){const s=textSprite(t,3,.75);s.position.set(x,y,z);scene.add(s);if(up)upper.push(s)}
 
-block(0,-.3,0,38,.5,32,0x78a96b); block(0,0,0,22,.18,16,0xd8c7a6);
+block(0,-.3,4,44,.5,48,0x78a96b); block(0,0,0,22,.18,16,0xd8c7a6);
 const wc=document.createElement("canvas");wc.width=wc.height=512;const wg=wc.getContext("2d");
 for(let r=0;r<16;r++)for(let i=-1;i<4;i++){wg.fillStyle=["#b9713f","#a86234","#c47d48","#b06a39"][(r*3+i+8)%4];wg.fillRect(i*170+(r%3)*57,r*32,168,31)}
 const wt=new THREE.CanvasTexture(wc);wt.colorSpace=THREE.SRGBColorSpace;wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.repeat.set(3,2);
 const floor=new THREE.Mesh(new THREE.PlaneGeometry(22,16),new THREE.MeshStandardMaterial({map:wt,roughness:.7}));floor.rotation.x=-Math.PI/2;floor.position.y=.095;floor.receiveShadow=true;scene.add(floor);
 const cream=0xf3eadb;
-block(0,3.6,-8,22,7.2,.3,cream); block(-11,3.6,0,.3,7.2,16,cream); block(11,3.6,0,.3,7.2,16,cream);
+block(0,4.8,-8,22,9.6,.3,cream); block(-11,4.8,0,.3,9.6,16,cream); block(11,4.8,0,.3,9.6,16,cream);
 
 // devorlar va eshiklar
 const walls=[{l:0,x:-3,a:-8,b:1,g1:-2.4,g2:-.6},{l:0,x:3,a:-8,b:1,g1:-2.4,g2:-.6},{l:1,x:-3.6,a:-8,b:-2,g1:-4.4,g2:-2.6},{l:1,x:3.6,a:-8,b:-2,g1:-4.4,g2:-2.6}];
 const doors=[];
 for(const w of walls){const y=w.l*H, up=!!w.l;
- block(w.x,y+.9,(w.a+w.g1)/2,.18,1.8,w.g1-w.a,0xd9b48f,up); block(w.x,y+.9,(w.g2+w.b)/2,.18,1.8,w.b-w.g2,0xd9b48f,up);
+ block(w.x,y+1.35,(w.a+w.g1)/2,.18,2.7,w.g1-w.a,0xd9b48f,up); block(w.x,y+1.35,(w.g2+w.b)/2,.18,2.7,w.b-w.g2,0xd9b48f,up);
  const hinge=new THREE.Group();hinge.position.set(w.x,y,w.g1);scene.add(hinge);
  const len=w.g2-w.g1;
- const leaf=new THREE.Mesh(new THREE.BoxGeometry(.12,1.75,len),mat(0x8a4b2a));leaf.position.set(0,.9,len/2);hinge.add(leaf);
- const knob=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(0xffd166));knob.position.set(.1,.9,len-.25);hinge.add(knob);
+ const leaf=new THREE.Mesh(new THREE.BoxGeometry(.12,2.6,len),mat(0x8a4b2a));leaf.position.set(0,1.32,len/2);hinge.add(leaf);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),mat(0xffd166));knob.position.set(.1,1.1,len-.25);hinge.add(knob);
  if(up){leaf.material.transparent=true;upper.push(leaf)}
  doors.push({hinge,x:w.x,z:(w.g1+w.g2)/2,l:w.l});
 }
@@ -143,7 +146,9 @@ block(-6.3,H+.5,-7.3,4,1,.9,0xf8f9fa,true); block(-6.3,H+1.04,-7.3,4.1,.08,1,0x6
 for(const x of [-7.3,-6.6])ball(x,H+1.1,-7.3,.18,0x222222,true);
 block(-10,H+1.1,-7.2,1.1,2.2,1,0xadd8e6,true);
 block(-6,H+.75,-4.6,1.8,.12,1.2,0xb68b56,true); block(-6,H+.37,-4.6,.2,.75,.2,0x7a5134,true);
-ball(-6.3,H+.98,-4.6,.17,0xe63946,true); ball(-5.8,H+.96,-4.4,.15,0xffa62b,true);
+const disc=(r,h,y,c)=>add(new THREE.CylinderGeometry(r,r,h,24),-6,y,-4.6,c,true);
+const dough=disc(.55,.07,H+.85,0xffe0a3), sauce=disc(.46,.03,H+.91,0xd62828);
+const toppings=[[-.2,-.15],[.22,-.1],[0,.22],[-.25,.18],[.12,.02]].map(([x,z],i)=>ball(-6+x,H+.95,-4.6+z,.08,i%2?0x2d9d5d:0xffd60a,true));
 // zal: kreslolar va kofe stoli
 const chairs=[{x:-1.5,z:-4.6},{x:1.5,z:-4.6}];
 block(0,H+.03,-4.6,5,.03,2.8,0xf2d479,true);
@@ -152,20 +157,29 @@ block(0,H+.55,-4.6,.9,.1,.9,0x8a4b2a,true); block(0,H+.27,-4.6,.16,.55,.16,0x5b3
 for(const i of [-.22,.22]){ball(i,H+.7,-4.6,.11,0xffffff,true);ball(i,H+.77,-4.6,.08,0x5b321c,true)}
 label(0,H+2.3,-6,"KOFE ZALI",true);
 // o'yin xonasi
-const table={x:7,z:-4.6};
+const table={x:5,z:-5.3}, pingAt={x:8.7,z:-4.2};
 label(7,H+2.3,-6,"O‘YIN XONASI",true);
-block(7,H+.75,-4.6,1.7,.12,1.7,0x2d6a4f,true); block(7,H+.37,-4.6,.25,.75,.25,0x7a5134,true);
-for(const i of [-.27,.27]){block(7+i,H+.83,-4.6,.05,.03,1.6,0xffffff,true);block(7,H+.83,-4.6+i,1.6,.03,.05,0xffffff,true)}
+block(5,H+.75,-5.3,1.1,.12,1.1,0xc9184a,true); block(5,H+.37,-5.3,.2,.75,.2,0x7a5134,true);
+for(const i of [-.18,.18]){block(5+i,H+.83,-5.3,.04,.03,1,0xffffff,true);block(5,H+.83,-5.3+i,1,.03,.04,0xffffff,true)}
+block(8.7,H+.8,-4.2,2.6,.1,1.4,0x1d6fb8,true); block(8.7,H+.98,-4.2,.06,.26,1.55,0xffffff,true); block(8.7,H+.86,-4.2,2.6,.02,.05,0xffffff,true);
+for(const i of [-1.1,1.1])for(const k of [-.5,.5])block(8.7+i,H+.38,-4.2+k,.12,.76,.12,0x333333,true);
+ball(8.1,H+.95,-4.4,.08,0xffffff,true); block(7.7,H+.89,-3.8,.35,.05,.35,0xd00000,true); block(9.8,H+.89,-4.6,.35,.05,.35,0x222222,true);
 
 // zina
 for(let i=0;i<12;i++){const top=(i+1)*H/12;block(9.75,top-.09,3.75-i*.5,2,.18,.5,0xc99a6b)}
 block(8.62,.45,3.9,.14,.9,.14,0x7a5134); block(10.85,.45,3.9,.14,.9,.14,0x7a5134);
 // lift
 const liftAt={x:-9.7,z:-3.4};
-const cab=block(liftAt.x,.14,liftAt.z,1.7,.12,1.7,0x9aa5b1);
-for(const i of [-.9,.9])for(const k of [-.9,.9])block(liftAt.x+i,H+.9,liftAt.z+k,.09,H*2-1.6,.09,0x6c757d,true);
+const cab=new THREE.Group();cab.position.set(liftAt.x,0,liftAt.z);scene.add(cab);
+function part(w,h,d,c,x,y,z,op){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);if(op){m.material.transparent=true;m.material.opacity=op}cab.add(m);return m}
+part(2.3,.14,2.3,0x6c757d,0,.14,0); part(2.3,.12,2.3,0xadb5bd,0,2.9,0,.25); part(2.3,2.7,.08,0x9bdcff,0,1.55,-1.14,.3); part(.08,2.7,2.3,0x9bdcff,-1.14,1.55,0,.3);
+for(const i of [-1.14,1.14])for(const k of [-1.14,1.14])part(.1,2.8,.1,0xced4da,i,1.5,k);
+const gates=[part(1.14,2.3,.07,0xdee2e6,-.57,1.35,1.16,.75),part(1.14,2.3,.07,0xdee2e6,.57,1.35,1.16,.75)];
+let liftFloor=0;
 label(liftAt.x,2.5,liftAt.z,"🛗 LIFT");
-const inLift=m=>Math.abs(m.position.x-liftAt.x)<.9&&Math.abs(m.position.z-liftAt.z)<.9;
+const liftXZ=(x,z)=>Math.abs(x-liftAt.x)<1.1&&Math.abs(z-liftAt.z)<1.1;
+const inLift=m=>liftXZ(m.position.x,m.position.z);
+const liftMoving=()=>Math.abs(cab.position.y-liftFloor*H)>.05;
 
 
 // ---------- bezaklar ----------
@@ -188,12 +202,49 @@ for(const [x,z,y] of [[-3.6,.8,0],[3.6,.8,0],[-10.4,-7.4,H],[10.4,-7.4,H]]){cons
 for(const i of [-2.6,2.6]){block(i*2,.3,11,1,.18,2.2,0xffffff);block(i*2,.55,10.1,1,.5,.18,0xff6b6b)}
 ball(1.5,.45,11.5,.35,0xffd60a);
 
+// ---------- archa, qor, pitsa, mashina ----------
+for(let i=0;i<3;i++)add(new THREE.ConeGeometry(1.5-i*.35,1.4,16),-7,1.1+i*.85,11,0x1b7f4b);
+block(-7,.25,11,.35,.6,.35,0x7a5134);
+const lamps=[];
+for(let i=0;i<20;i++){const t=i/20,a=i*2.4,r=1.35*(1-t)+.15;const b=ball(-7+Math.cos(a)*r,.6+t*2.8,11+Math.sin(a)*r,.1,[0xff4d6d,0xffd60a,0x4cc9f0][i%3]);b.material.emissive.set([0x881122,0x886600,0x116688][i%3]);lamps.push(b)}
+ball(-7,3.85,11,.24,0xffd60a).material.emissive.set(0xaa8800);
+for(const [c,x,z] of [[0xe63946,-5.6,11.6],[0x457b9d,-8.4,11.8],[0xffb703,-6.3,12.4]]){block(x,.3,z,.5,.5,.5,c);block(x,.57,z,.52,.06,.12,0xffffff)}
+const flakes=[];let weather=0;
+const flakeGeo=new THREE.SphereGeometry(.05,6,5),flakeMat=mat(0xffffff);
+for(let i=0;i<400;i++){const f=new THREE.Mesh(flakeGeo,flakeMat);f.position.set(Math.random()*40-20,Math.random()*11,Math.random()*40-14);scene.add(f);flakes.push(f)}
+function setWeather(w){weather=w;flakeMat.color.set(w===2?0x3a86ff:0xffffff);flakes.forEach(f=>{f.visible=w>0;f.scale.set(1,w===2?5:1,1)});scene.background.set(w===1?0x8fa9c9:w===2?0x66788f:0xa6d8e9)}
+setWeather(1);
+function fall(){const t=Date.now()/300;lamps.forEach((l,i)=>l.visible=Math.sin(t+i)>-.5);if(!weather)return;
+ for(const f of flakes){f.position.y-=weather===2?.22:.025;if(weather===1)f.position.x+=Math.sin(t+f.position.z)*.006;if(f.position.y<0)f.position.y=11}}
+let pizza=0;
+function showPizza(v){pizza=v;dough.visible=v>0&&v!==3;sauce.visible=dough.visible&&v>1;toppings.forEach(o=>o.visible=sauce.visible)}
+showPizza(0);
+const pizzaText=["🍕 Xamir yoyish","🧀 Masalliq qo‘shish","🔥 Pechga qo‘yish","⏳ Pishyapti…","😋 Yeyish"];
+const carGroup=new THREE.Group();scene.add(carGroup);
+function carPart(geo,c,x,y,z){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.castShadow=true;carGroup.add(m);return m}
+carPart(new THREE.BoxGeometry(2,.5,3.2),0xe63946,0,.65,0); carPart(new THREE.BoxGeometry(1.9,.45,.12),0x9bdcff,0,1.15,.75); carPart(new THREE.BoxGeometry(2,.6,.3),0xc1121f,0,1.1,-1.45);
+for(const i of [-1.05,1.05])for(const k of [-1.05,1.05]){const w=carPart(new THREE.CylinderGeometry(.42,.42,.3,18),0x222222,i,.42,k);w.rotation.z=Math.PI/2}
+for(const i of [-.65,.65])carPart(new THREE.SphereGeometry(.16,10,8),0xfff3b0,i,.75,1.62);
+let car={x:8,z:11,a:-Math.PI/2,driver:null,passenger:null};
+const mySeat=()=>car.driver===socket.id?"driver":car.passenger===socket.id?"passenger":null;
+function driveOk(x,z){return Math.abs(x)<=15.5&&z>=10&&z<=21&&!(x>-5.8&&x<5.8&&z<15.2)&&!(x>-9.3&&x<-4.7&&z<13.3)}
+function placeRiders(){for(const [seat,off] of [["driver",-.45],["passenger",.45]]){const m=models.get(car[seat]);if(!m)continue;
+  m.userData.car=true;m.userData.level=0;m.position.x=car.x+Math.cos(car.a)*off;m.position.z=car.z-Math.sin(car.a)*off}
+ for(const [id,m] of models)if(m.userData.car&&id!==car.driver&&id!==car.passenger){m.userData.car=false;if(id===socket.id){m.position.x=Math.max(-16,Math.min(16,car.x+Math.cos(car.a)*1.8));m.position.z=Math.max(8.6,car.z-Math.sin(car.a)*1.8);send(m)}}}
+let holder=null;
+
 // ---------- harakat qoidalari ----------
 const inS=(x,z)=>x>8.6&&z>-2&&z<4;
+// [qavat, x1, x2, z1, z2]
+const solids=[[0,-8.9,-5.1,-2.1,0],[0,-1.8,1.8,-2.3,.1],[0,5.5,8.5,3.7,6.3],[0,-4.4,4.4,8.2,13.8],[0,-8.1,-5.9,9.9,12.1],
+ [1,-7.2,-4.8,-5.5,-3.7],[1,-.75,.75,-5.35,-3.85],[1,-2.2,-.8,-5.4,-4],[1,.8,2.2,-5.4,-4],[1,4.2,5.8,-6,-4.6],[1,7.1,10.35,-5.2,-3.2]];
 function climb(u,px,pz,x,z){const a=inS(px,pz),b=inS(x,z),l=u.level||0;
  if(!a&&b)return px>8.6&&(l?pz<=-2:pz>=4);
  if(a&&!b){if(x<=8.6)return false;u.level=z<=-2?1:0;return true}
  if(!b){if(l&&z>-2)return false;
+  if(!l){if(z<8.3&&Math.abs(x)>10.5)return false;if(z<-7.4)return false}
+  const li=liftXZ(x,z),was=liftXZ(px,pz);if(li!==was&&(liftMoving()||liftFloor!==l))return false;
+  for(const [ol,x1,x2,z1,z2] of solids)if(ol===l&&x>x1&&x<x2&&z>z1&&z<z2&&!(px>x1&&px<x2&&pz>z1&&pz<z2))return false;
   for(const w of walls)if(w.l===l&&(px-w.x)*(x-w.x)<=0&&px!==x&&z>w.a&&z<w.b&&!(z>w.g1&&z<w.g2))return false}
  return true}
 const targetH=m=>inS(m.position.x,m.position.z)?H*Math.max(0,Math.min(1,(4-m.position.z)/6)):(m.userData.level||0)*H;
@@ -222,6 +273,8 @@ function createAvatar(p){
   const leg=new THREE.Group();leg.position.set(i*.23,.52,0);part(.19,limb,0,-.3,.04,1,1.6,1.2,leg);group.add(leg);legs.push(leg);
   const arm=new THREE.Group();arm.position.set(i*.47,1.1,0);arm.rotation.z=i*.35;part(.15,limb,0,-.27,0,1,2.1,1,arm);group.add(arm);arms.push(arm);
  }
+ if(p.animal==="rabbit"){for(const i of [-1,1])part(.17,pink,i*.19+.27,2.27,.3,1.25,.8,.5);part(.09,mat(0xd6336c),.27,2.27,.36)}
+ if(p.animal==="bear"){const scarf=mat(0x2a6fdb),ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.13,10,28),scarf);ring.position.set(0,1.22,0);ring.rotation.x=Math.PI/2;group.add(ring);part(.13,scarf,.2,.95,.47,1,2,.6)}
  const tag=textSprite("✨ "+(p.name||""),2,.5);tag.position.y=p.animal==="rabbit"?3.35:2.85;group.add(tag);
  group.rotation.order="YXZ";
  group.userData={legs,arms,px:p.x||0,pz:p.z||0,moved:0};
@@ -240,25 +293,26 @@ function animate(m){const u=m.userData,now=Date.now(),a=u.action||"idle";
  const moving=now-u.moved<150,sw=moving?Math.sin(now/90)*.7:0;
  if(u.pair&&now>u.pair.until){u.pair=null;u.action="idle"}
  const pair=u.pair, seated=a==="sit"&&u.level===1&&chairs.some(c=>Math.hypot(c.x-m.position.x,c.z-m.position.z)<.3);
- m.position.y=height(m)+(seated?.15:a==="sit"?-.3:a==="wave"?Math.abs(Math.sin(now/200))*.15:0);
+ m.position.y=u.car?(height(m),.5):height(m)+(seated?.15:a==="sit"?-.3:a==="wave"?Math.abs(Math.sin(now/200))*.15:0);
  m.rotation.y=pair?pair.face:moving?u.turn:a!=="idle"?0:(u.turn||0);
- m.rotation.x=pair?(pair.type==="kiss"?.2:.08):0;
+ m.rotation.x=0;
  m.rotation.z=a==="sleep"&&!pair?1.2:0;
- const sitting=a==="sit"&&!pair;
+ const sitting=(a==="sit"||u.car)&&!pair;if(u.car){m.rotation.y=car.a;m.rotation.z=0}
  u.legs[0].rotation.x=sitting?-1.4:sw;u.legs[1].rotation.x=sitting?-1.4:-sw;
  u.arms.forEach((arm,i)=>{const side=i?1:-1;
-  if(pair){arm.rotation.x=pair.type==="hug"?-1.5:-.6;arm.rotation.z=pair.type==="hug"?-side*(.15+Math.sin(now/300)*.08):side*.35}
-  else{arm.rotation.x=side*sw;arm.rotation.z=a==="wave"&&i===1?2.5+Math.sin(now/100)*.4:side*.35}});
+  if(pair){arm.rotation.x=pair.type==="hug"?-1.5:-.9;arm.rotation.z=pair.type==="hug"?-side*(.15+Math.sin(now/300)*.08):side*.35}
+  else{arm.rotation.x=side*sw;arm.rotation.z=a==="wave"&&i===1?2.5+Math.sin(now/100)*.4:side*.35;if(holder&&!u.car&&side===u.hand){arm.rotation.x=0;arm.rotation.z=side*1.35}}});
  if(pair&&now>u.nextHeart){u.nextHeart=now+(pair.type==="kiss"?350:700);const s=emojiSprite("❤️",.4);s.position.set(m.position.x+(Math.random()-.5),m.position.y+2.5,m.position.z);scene.add(s);hearts.push(s)}
 }
 function couple(id,type){const actor=models.get(id),otherId=[...models.keys()].find(k=>k!==id),other=models.get(otherId),mine=id===socket.id;
  if(!actor)return;
+ if(actor.userData.car)return;
  if(!other){if(mine)toast("Do‘stingiz hali kirmagan 💌");actor.userData.action="idle";return}
  if((actor.userData.level||0)!==(other.userData.level||0)||Math.hypot(actor.position.x-other.position.x,actor.position.z-other.position.z)>4){if(mine)toast("Yaqinroq boring 🙂");actor.userData.action="idle";return}
  const mx=(actor.position.x+other.position.x)/2,mz=(actor.position.z+other.position.z)/2;
- const dir=actor.position.x<=other.position.x?1:-1,half=type==="kiss"?.95:.48;
+ const dir=actor.position.x<=other.position.x?1:-1,half=type==="kiss"?.79:.42,side=type==="kiss"?0:.55;
  for(const [k,m,s] of [[id,actor,-dir],[otherId,other,dir]]){
-  m.position.x=mx+s*half;m.position.z=mz;
+  m.position.x=mx+s*half;m.position.z=mz+s*side;
   m.userData.pair={type,face:s<0?Math.PI/2:-Math.PI/2,until:Date.now()+3500};m.userData.nextHeart=0;
   if(k===socket.id)send(m);
  }
@@ -283,12 +337,29 @@ document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>{const me=mo
  socket.emit("action",b.dataset.action)});
 
 // lift va X/O
-$("#lift").onclick=()=>{const me=models.get(socket.id);if(!me||!inLift(me))return;me.userData.level=me.userData.level?0:1;send(me)};
+$("#lift").onclick=()=>{const me=models.get(socket.id);if(!me||!inLift(me))return;socket.emit("lift",liftFloor===(me.userData.level||0)?1-liftFloor:me.userData.level||0)};
 const cells=[];let game={board:Array(9).fill(""),turn:"X",winner:""};
 for(let i=0;i<9;i++){const b=document.createElement("button");b.onclick=()=>socket.emit("xo",i);$("#xogrid").appendChild(b);cells.push(b)}
 socket.on("xoState",g=>{game=g;cells.forEach((b,i)=>b.textContent=g.board[i]==="X"?"❌":g.board[i]==="O"?"⭕":"");
  const mark=t=>t==="X"?"❌":"⭕";$("#xotext").textContent=g.winner==="draw"?"Durang 🤝":g.winner?mark(g.winner)+(g[g.winner]===socket.id?" Siz yutdingiz! 🎉":" yutdi! 🎉"):"Navbat: "+mark(g.turn)+(g[g.turn]===socket.id?" (siz)":"")});
 $("#xobtn").onclick=()=>{$("#xo").hidden=false;if(!game.board.some(Boolean))$("#xotext").textContent="Boshlang: birinchi yurgan ❌"};
+socket.on("pizzaState",v=>{if(v===4)toast("Pitsa tayyor! 🍕");if(v===0&&pizza===4)toast("Mazali ekan! 😋");showPizza(v)});
+$("#pizzabtn").onclick=()=>socket.emit("pizza");
+$("#weather").onclick=()=>{setWeather((weather+1)%3);$("#weather").textContent=["☀️ Ochiq","❄️ Qor","🌧 Yomg‘ir"][weather]};
+socket.on("liftState",f=>{liftFloor=f;const me=models.get(socket.id);if(me&&inLift(me)&&(me.userData.level||0)!==f){me.userData.level=f;send(me)}});
+socket.on("carState",c=>{car=c});
+$("#carbtn").onclick=()=>{holder&&socket.emit("hold");socket.emit("carSeat")};
+socket.on("holdState",id=>{holder=id;if(id)toast("Qo‘l ushlashdingiz 🤝")});
+$("#holdbtn").onclick=()=>socket.emit("hold");
+const pc=$("#pongc"),pg=pc.getContext("2d");let pongSide=0,lastPong=0;
+$("#pongbtn").onclick=()=>{$("#pong").hidden=false;socket.emit("pongJoin")};
+$("#pongclose").onclick=()=>{$("#pong").hidden=true;socket.emit("pongLeave")};
+pc.onpointerdown=pc.onpointermove=e=>{e.preventDefault();if(Date.now()-lastPong<30)return;lastPong=Date.now();const r=pc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;socket.emit("pongMove",pongSide?1-x:x)};
+socket.on("pongState",g=>{pongSide=Math.max(0,g.ids.indexOf(socket.id));const flip=v=>pongSide?1-v:v;
+ pg.clearRect(0,0,300,420);pg.fillStyle="#fff";pg.fillRect(0,208,300,3);
+ pg.fillRect(flip(g.p[pongSide])*300-42,386,84,12);pg.fillRect(flip(g.p[1-pongSide])*300-42,22,84,12);
+ pg.beginPath();pg.arc(flip(g.x)*300,flip(g.y)*420,8,0,7);pg.fill();
+ $("#pongtext").textContent="Siz "+g.score[pongSide]+" : "+g.score[1-pongSide]+(g.ids.length<2?" Kompyuter":" Do‘stingiz")});
 $("#xoclose").onclick=()=>$("#xo").hidden=true;
 $("#xoagain").onclick=()=>socket.emit("xoReset");
 
@@ -302,26 +373,38 @@ for(const ev of ["contextmenu","selectstart","dragstart"])$("#game").addEventLis
 joy.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()} new ResizeObserver(resize).observe(canvas);
 
+function drive(me){if(mySeat()!=="driver")return;let dx=jx,dz=jz;if(keys.w||keys.arrowup)dz--;if(keys.s||keys.arrowdown)dz++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;
+ if(!(dx||dz))return;const n=Math.max(1,Math.hypot(dx,dz)),nx=car.x+dx/n*.16,nz=car.z+dz/n*.16;car.a=Math.atan2(dx,dz);if(driveOk(nx,car.z))car.x=nx;if(driveOk(car.x,nz))car.z=nz;
+ if(Date.now()-lastMove>70){socket.emit("carMove",{x:car.x,z:car.z,a:car.a});send(me)}}
+function follow(me){const lead=models.get(holder);if(!lead)return;const u=me.userData,x=lead.position.x+(lead.position.x>9.4?-1.15:1.15),z=lead.position.z,l=lead.userData.level||0;
+ if(Math.hypot(x-me.position.x,z-me.position.z)<.01&&l===(u.level||0))return;u.action="idle";u.level=l;me.position.x+=(x-me.position.x)*.25;me.position.z+=(z-me.position.z)*.25;if(Date.now()-lastMove>70)send(me)}
 function step(me){const u=me.userData;
+ if(mySeat()){drive(me);return}
+ if(holder&&holder!==socket.id){follow(me);return}
  let dx=jx,dz=jz;if(keys.w||keys.arrowup)dz--;if(keys.s||keys.arrowdown)dz++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;
  if(!(dx||dz)||Math.abs(targetH(me)-(u.h??0))>.3&&!inS(me.position.x,me.position.z))return;
  if(u.pair||u.action&&u.action!=="idle"){u.pair=null;u.action="idle";socket.emit("action","idle")}
  const n=Math.max(1,Math.hypot(dx,dz)),was=u.level||0;
- const nx=Math.max(-10.5,Math.min(10.5,me.position.x+dx/n*.11)),nz=Math.max(-6,Math.min(6,me.position.z+dz/n*.11));
+ const nx=Math.max(-16,Math.min(16,me.position.x+dx/n*.11)),nz=Math.max(-7.4,Math.min(21,me.position.z+dz/n*.11));
  if(climb(u,me.position.x,me.position.z,nx,me.position.z))me.position.x=nx;
  if(climb(u,me.position.x,me.position.z,me.position.x,nz))me.position.z=nz;
  if((u.level||0)!==was||Date.now()-lastMove>70)send(me)}
 function loop(){requestAnimationFrame(loop);const me=models.get(socket.id),all=[...models.values()];
  if(me)step(me);
- models.forEach(animate);
+ placeRiders();carGroup.position.set(car.x,0,car.z);carGroup.rotation.y=car.a;
+ if(holder){const pair=[...models.values()];if(pair.length===2){const [p,q]=pair;p.userData.hand=p.position.x<q.position.x?1:-1;q.userData.hand=-p.userData.hand}}
+ models.forEach(animate);fall();
  for(const d of doors){const open=all.some(m=>(m.userData.level||0)===d.l&&Math.hypot(m.position.x-d.x,m.position.z-d.z)<1.9);d.hinge.rotation.y+=((open?1.6:0)-d.hinge.rotation.y)*.12}
- const rider=all.find(inLift);cab.position.y+=((rider?rider.userData.h:0)+.14-cab.position.y)*(rider?1:.05);
+ const ty=liftFloor*H;cab.position.y+=Math.max(-.06,Math.min(.06,ty-cab.position.y));const shut=liftMoving();gates.forEach((g,i)=>{const s=i?1:-1;g.position.x+=((shut?.57:1.6)*s-g.position.x)*.15});
  for(let i=hearts.length-1;i>=0;i--){const s=hearts[i];s.position.y+=.02;if(s.position.y>(s.userData.end??=s.position.y+1.2)){scene.remove(s);hearts.splice(i,1)}}
  if(me){const h=me.userData.h||0;
   camera.position.x+=(me.position.x-camera.position.x)*.1;camera.position.z+=(me.position.z+7-camera.position.z)*.1;camera.position.y+=(4.6+h-camera.position.y)*.1;camera.lookAt(me.position.x,1.3+h,me.position.z);
   const under=h<1&&me.position.z<1;upper.forEach(o=>o.material.opacity=under?.15:1);
-  $("#lift").hidden=!inLift(me);$("#lift").textContent=me.userData.level?"🛗 Pastga":"🛗 Tepaga";
-  const near=me.userData.level===1&&Math.hypot(me.position.x-table.x,me.position.z-table.z)<2.3;$("#xobtn").hidden=!near}
+  $("#lift").hidden=!inLift(me);$("#lift").textContent=liftFloor!==(me.userData.level||0)?"🛗 Chaqirish":liftFloor?"🛗 Pastga":"🛗 Tepaga";
+  const near=me.userData.level===1&&Math.hypot(me.position.x-table.x,me.position.z-table.z)<2.3;$("#xobtn").hidden=!near;const up=me.userData.level===1,at=(p,r)=>Math.hypot(me.position.x-p.x,me.position.z-p.z)<r;
+  $("#pongbtn").hidden=!(up&&at(pingAt,2.6));$("#pizzabtn").hidden=!(up&&at({x:-6,z:-4.6},2.3));$("#pizzabtn").textContent=pizzaText[pizza];
+  const seat=mySeat(),free=!car.driver||!car.passenger;$("#carbtn").hidden=!(seat||!up&&free&&at(car,3));$("#carbtn").textContent=seat?"🚪 Mashinadan tushish":car.driver?"🚗 O‘tirish":"🚗 Haydash";
+  const other=all.find(m=>m!==me);$("#holdbtn").hidden=!(holder||other&&!seat&&!other.userData.car&&(other.userData.level||0)===(me.userData.level||0)&&at(other.position,2.5));$("#holdbtn").textContent=holder?"✋ Qo‘lni qo‘yib yuborish":"🤝 Qo‘l ushlash"}
  renderer.render(scene,camera)}
 resize(); loop();
 </script>
