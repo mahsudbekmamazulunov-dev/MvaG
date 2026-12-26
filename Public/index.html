@@ -20,6 +20,8 @@ button.secondary{background:#334155}button:disabled{opacity:.5}
 #bottom button{width:auto;flex:1;min-width:85px;padding:9px}
 #notice{color:#fcd34d;min-height:20px;font-size:12px;margin-top:8px}
 #players{font-size:12px;color:#a5f3fc}
+#pad{position:absolute;right:12px;bottom:125px;display:grid;grid-template-columns:repeat(3,52px);grid-auto-rows:52px;gap:6px}
+#pad button{margin:0;padding:0;font-size:20px;background:#111c2dcc;touch-action:none;user-select:none;-webkit-user-select:none}
 @media(max-width:760px){#layout{grid-template-columns:1fr}aside{padding:14px}#game,#scene{min-height:58vh}}
 </style>
 </head>
@@ -42,6 +44,10 @@ button.secondary{background:#334155}button:disabled{opacity:.5}
 <main id="game">
 <div id="top">MvsG Villa — xonaga kirish uchun chap tomondan kod yozing.</div>
 <canvas id="scene"></canvas>
+<div id="pad">
+<span></span><button data-key="w">▲</button><span></span>
+<button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+</div>
 <div id="bottom">
 <button class="secondary" data-action="wave">👋 Salom</button>
 <button class="secondary" data-action="hug">🫂 Quchoqlash</button>
@@ -58,7 +64,7 @@ const notice=document.querySelector("#notice"), playersEl=document.querySelector
 const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
 let roomCode="", myId=null, players=new Map(), lastMove=0;
 const canvas=document.querySelector("#scene"), scene=new THREE.Scene();scene.background=new THREE.Color(0xa6d8e9);
-const camera=new THREE.PerspectiveCamera(55,1,.1,100);camera.position.set(0,15,18);
+const camera=new THREE.PerspectiveCamera(55,1,.1,100);camera.position.set(0,15,18);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;
 scene.add(new THREE.HemisphereLight(0xffffff,0x60734c,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,15,10);sun.castShadow=true;scene.add(sun);
@@ -86,7 +92,7 @@ function createAvatar(p){
  group.position.set(p.x||0,0,p.z||0);scene.add(group);return group;
 }
 function updatePlayer(p){let model=models.get(p.id);if(!model){model=createAvatar(p);models.set(p.id,model)}model.position.set(p.x,0,p.z);model.userData.action=p.action||"idle";model.userData.name=p.name}
-socket.on("connect",()=>{myId=socket.id;notice.textContent="Serverga ulandi. Xona kodini kiriting."});
+socket.on("connect",()=>{myId=socket.id;notice.textContent="Serverga ulandi. Xona kodini kiriting.";if(roomCode)document.querySelector("#join").click()});
 socket.on("connect_error",()=>notice.textContent="Server topilmadi. Loyihani serverda ishga tushiring.");
 socket.on("notice",msg=>notice.textContent=msg);
 socket.on("roomState",list=>{const ids=new Set(list.map(p=>p.id));for(const [id,m] of models)if(!ids.has(id)){scene.remove(m);models.delete(id)}list.forEach(updatePlayer);playersEl.textContent="Xonadagi o‘yinchilar: "+list.map(p=>p.name).join(" va ")+" ("+list.length+"/2)";document.querySelector("#top").textContent="Xona: "+roomCode+" · "+list.length+"/2 o‘yinchi"});
@@ -95,8 +101,15 @@ socket.on("playerAction",p=>{let m=models.get(p.id);if(m){m.userData.action=p.ac
 document.querySelector("#join").onclick=()=>{roomCode=document.querySelector("#code").value.trim().toUpperCase();if(roomCode.length<4){notice.textContent="Kamida 4 belgili xona kodi kiriting.";return}socket.emit("joinRoom",{roomCode,name:document.querySelector("#name").value,animal:document.querySelector("#animal").value,color:document.querySelector("#color").value});notice.textContent="Xonaga ulanmoqda…"};
 document.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>socket.emit("action",b.dataset.action));
 const keys={};addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll("[data-key]").forEach(b=>{const k=b.dataset.key,off=()=>keys[k]=false;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=off;b.oncontextmenu=e=>e.preventDefault()});
+const icons={wave:"👋",hug:"🫂",kiss:"😘",sit:"🛋️",sleep:"💤"};
+function animate(m){const a=m.userData.action||"idle",t=Date.now()/1000;
+ if(m.userData.shown!==a){m.userData.shown=a;if(m.userData.icon){m.remove(m.userData.icon);m.userData.icon=null}
+  if(icons[a]){const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.font="96px Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(icons[a],64,70);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.position.y=3.1;m.add(s);m.userData.icon=s}}
+ m.position.y=a==="sit"?-.35:(a==="wave"||a==="hug"||a==="kiss")?Math.abs(Math.sin(t*5))*.3:0;
+ m.rotation.z=a==="sleep"?1.2:a==="wave"?Math.sin(t*8)*.15:0}
 function resize(){let w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}new ResizeObserver(resize).observe(canvas);
-function loop(){requestAnimationFrame(loop);const me=models.get(myId);if(me){let dx=0,dz=0;if(keys.w||keys.arrowup)dz--;if(keys.s||keys.arrowdown)dz++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;let n=Math.hypot(dx,dz)||1;if(dx||dz){me.position.x=Math.max(-9,Math.min(9,me.position.x+dx/n*.11));me.position.z=Math.max(-6,Math.min(6,me.position.z+dz/n*.11));if(Date.now()-lastMove>70){socket.emit("move",{x:me.position.x,z:me.position.z});lastMove=Date.now()}}camera.position.x+=(me.position.x-camera.position.x)*.04;camera.position.z+=(me.position.z+15-camera.position.z)*.04;camera.lookAt(me.position.x,0,me.position.z)}renderer.render(scene,camera)}
+function loop(){requestAnimationFrame(loop);const me=models.get(myId);if(me){let dx=0,dz=0;if(keys.w||keys.arrowup)dz--;if(keys.s||keys.arrowdown)dz++;if(keys.a||keys.arrowleft)dx--;if(keys.d||keys.arrowright)dx++;let n=Math.hypot(dx,dz)||1;if(dx||dz){if(me.userData.action&&me.userData.action!=="idle"){me.userData.action="idle";socket.emit("action","idle")}me.position.x=Math.max(-9,Math.min(9,me.position.x+dx/n*.11));me.position.z=Math.max(-6,Math.min(6,me.position.z+dz/n*.11));if(Date.now()-lastMove>70){socket.emit("move",{x:me.position.x,z:me.position.z});lastMove=Date.now()}}camera.position.x+=(me.position.x-camera.position.x)*.04;camera.position.z+=(me.position.z+15-camera.position.z)*.04;camera.lookAt(me.position.x,0,me.position.z)}models.forEach(animate);renderer.render(scene,camera)}
 resize();loop();
 </script>
 </body></html>
