@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "Public")));
 
 const rooms = new Map();
 const clean = (v, max=20) => String(v || "").replace(/[<>]/g, "").slice(0, max);
