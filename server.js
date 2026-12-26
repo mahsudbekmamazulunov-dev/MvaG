@@ -70,7 +70,7 @@ io.on("connection", (socket) => {
       id: socket.id, name: clean(name || "O‘yinchi", 16),
       animal: ["bear", "panda", "rabbit", "cat"].includes(animal) ? animal : "bear",
       color: /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#a86b42",
-      x: room.players.size ? 1.5 : -1.5, z: 0, l: 0, action: "idle"
+      x: room.players.size ? 1.5 : -1.5, z: 4.5, l: 0, action: "idle"
     });
     socket.data.roomCode = roomCode;
     io.to(roomCode).emit("roomState", [...room.players.values()]);
